@@ -28,8 +28,15 @@ jobs:
           if [ -z "$SETTINGS" ]; then
             for z in ./*.zip; do
               [ -f "$z" ] || continue
-              echo "Extraindo $z"
-              unzip -oq "$z" -d _extraido
+              names=$(unzip -Z1 "$z" 2>/dev/null || true)
+              if grep -q 'settings.gradle.kts$' <<< "$names"; then
+                echo "Extraindo $z"
+                dest="_extraido/$(basename "$z" .zip)"
+                mkdir -p "$dest"
+                unzip -oq "$z" -d "$dest"
+              else
+                echo "Ignorando $z (não é o projeto ou está corrompido)"
+              fi
             done
             SETTINGS=$(find_settings)
           fi
