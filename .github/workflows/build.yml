@@ -19,11 +19,22 @@ jobs:
       - name: Baixar o código
         uses: actions/checkout@v4
 
-      - name: Localizar o projeto Gradle
+      - name: Localizar o projeto (extrai o ZIP se precisar)
         run: |
-          SETTINGS=$(grep -rl --include=settings.gradle.kts 'MPE-ULTIMATE' . 2>/dev/null | head -n 1 || true)
+          find_settings() {
+            grep -rl --include=settings.gradle.kts 'MPE-ULTIMATE' . 2>/dev/null | head -n 1 || true
+          }
+          SETTINGS=$(find_settings)
           if [ -z "$SETTINGS" ]; then
-            echo "::error::Não achei o settings.gradle.kts do MPE ULTIMATE no repositório. Os arquivos do projeto não foram enviados."
+            for z in ./*.zip; do
+              [ -f "$z" ] || continue
+              echo "Extraindo $z"
+              unzip -oq "$z" -d _extraido
+            done
+            SETTINGS=$(find_settings)
+          fi
+          if [ -z "$SETTINGS" ]; then
+            echo "::error::Não achei o settings.gradle.kts do MPE ULTIMATE nem um ZIP com o projeto."
             echo "Conteúdo da raiz do repositório:"
             ls -la
             exit 1
